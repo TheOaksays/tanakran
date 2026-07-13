@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NextGen Banking - บันทึกรายรับรายจ่าย</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #f1f5f9;
+            color: #1e293b;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .phone-container {
+            background-color: #ffffff;
+            width: 100%;
+            max-width: 440px;
+            border-radius: 32px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.06);
+            overflow: hidden;
+            border: 1px solid #e2e8f0;
+        }
+
+        /* Header สไตล์แอปธนาคาร */
+        .app-header {
+            background: linear-gradient(135deg, #0f172a, #1e3a8a);
+            color: white;
+            padding: 30px 24px 40px 24px;
+            border-bottom-left-radius: 24px;
+            border-bottom-right-radius: 24px;
+        }
+
+        .app-brand {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+        }
+
+        .app-brand h1 {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .user-avatar {
+            width: 35px;
+            height: 35px;
+            background-color: #3b82f6;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .account-card h2 {
+            font-size: 13px;
+            font-weight: 400;
+            opacity: 0.7;
+            margin-bottom: 4px;
+        }
+
+        .account-balance {
+            font-size: 34px;
+            font-weight: 700;
+            margin-bottom: 20px;
+        }
+
+        /* การ์ดสรุปรายรับ-รายจ่ายด้านใน */
+        .summary-row {
+            display: flex;
+            gap: 12px;
+        }
+
+        .stat-box {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 12px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .stat-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .income-icon { background-color: rgba(34, 197, 94, 0.2); color: #4ade80; }
+        .expense-icon { background-color: rgba(239, 68, 68, 0.2); color: #f87171; }
+
+        .stat-info p { font-size: 11px; opacity: 0.7; }
+        .stat-info span { font-size: 14px; font-weight: 600; }
+
+        /* ส่วนเนื้อหาหลัก */
+        .app-body {
+            padding: 24px;
+        }
+
+        .section-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: #334155;
+        }
+
+        /* ฟอร์มกรอกข้อมูล */
+        .input-box {
+            background-color: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 24px;
+        }
+
+        .form-row {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 10px;
+            font-size: 15px;
+            outline: none;
+            background-color: white;
+        }
+
+        input:focus, select:focus {
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 131, 246, 0.1);
+        }
+
+        .btn-add {
+            width: 100%;
+            padding: 14px;
+            background-color: #1e3a8a;
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-add:hover { background-color: #0f172a; }
+
+        /* ตัวกรองประวัติ (Filter) แบบแอปธนาคาร */
+        .filter-tabs {
+            display: flex;
+            background-color: #f1f5f9;
+            padding: 4px;
+            border-radius: 10px;
+            margin-bottom: 15px;
+        }
+
+        .tab {
+            flex: 1;
+            text-align: center;
+            padding: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #64748b;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .tab.active {
+            background-color: white;
+            color: #1e3a8a;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        /* รายการธุรกรรม */
+        .transaction-list {
+            list-style: none;
+            max-height: 280px;
+            overflow-y: auto;
+        }
+
+        .tx-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 14px 0;
+            border-bottom: 1px solid #f1f5f9;
+        }
+
+        .tx-left {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .tx-category-icon {
+            width: 42px;
+            height: 42px;
+            background-color: #f1f5f9;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .tx-info h4 { font-size: 15px; font-weight: 600; color: #1e293b; }
+        .tx-info p { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+
+        .tx-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .tx-amount { font-weight: 700; font-size: 15px; }
+        .tx-amount.plus { color: #22c55e; }
+        .tx-amount.minus { color: #ef4444; }
+
+        .btn-del {
+            background: none;
+            border: none;
+            color: #94a3b8;
+            cursor: pointer;
+            font-size: 12px;
+            padding: 4px;
+        }
+        .btn-del:hover { color: #ef4444; }
+
+        .empty-state {
+            text-align: center;
+            color: #94a3b8;
+            font-style: italic;
+            padding: 30px 0;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="phone-container">
+    <!-- ส่วนหัวแอปธนาคาร -->
+    <header class="app-header">
+        <div class="app-brand">
+            <h1>✦ NextGen Bank</h1>
+            <div class="user-avatar">Me</div>
+        </div>
+        <div class="account-card">
+            <h2>ยอดเงินในบัญชีที่ใช้ได้</h2>
+            <div class="account-balance" id="totalBalance">฿0.00</div>
+        </div>
+        <div class="summary-row">
+            <div class="stat-box">
+                <div class="stat-icon income-icon">✓</div>
+                <div class="stat-info">
+                    <p>รายรับ (In)</p>
+                    <span id="sumIncome">฿0.00</span>
+                </div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-icon expense-icon">⤻</div>
+                <div class="stat-info">
+                    <p>รายจ่าย (Out)</p>
+                    <span id="sumExpense">฿0.00</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ส่วนเนื้อหา ฟอร์ม และ ประวัติ -->
+    <main class="app-body">
+        <h3 class="section-title">ทรานแซกชันใหม่</h3>
+        
+        <div class="input-box">
+            <div class="form-row">
+                <select id="txType" onchange="updateCategories()">
+                    <option value="expense">🔴 รายจ่าย</option>
+                    <option value="income">🟢 รายรับ</option>
+                </select>
+                <select id="txCategory">
+                    <!-- จะถูกใส่โดย JavaScript ตามประเภทที่เลือก -->
+                </select>
+            </div>
+            <div class="form-row">
+                <input type="text" id="txText" placeholder="บันทึกช่วยจำ (เช่น ค่าข้าวเที่ยง)">
+                <input type="number" id="txAmount" placeholder="จำนวนเงิน" min="0" step="any">
+            </div>
+            <button class="btn-add" onclick="addTransaction()">ยืนยันรายการ</button>
+        </div>
+
+        <h3 class="section-title">ประวัติการทำรายการ</h3>
+        
+        <!-- แท็บตัวกรองสไตล์แอปธนาคาร -->
+        <div class="filter-tabs">
+            <div class="tab active" id="tab-all" onclick="setFilter('all')">ทั้งหมด</div>
+            <div class="tab" id="tab-income" onclick="setFilter('income')">รายรับ</div>
+            <div class="tab" id="tab-expense" onclick="setFilter('expense')">รายจ่าย</div>
+        </div>
+
+        <ul class="transaction-list" id="txList">
+            <!-- รายการแสดงตรงนี้ -->
+        </ul>
+    </main>
+</div>
+
+<script>
+    // ข้อมูลหมวดหมู่และไอคอนแยกประเภท
+    const categories = {
+        income: [
+            { value: 'salary', label: '💰 เงินเดือน' },
+            { value: 'bonus', label: '🎁 โบนัส / รางวัล' },
+            { value: 'invest', label: '📈 ลงทุน / ปันผล' },
+            { value: 'other_in', label: '🪙 อื่นๆ' }
+        ],
+        expense: [
+            { value: 'food', label: '🍔 อาหาร / เครื่องดื่ม' },
+            { value: 'travel', label: '🚗 เดินทาง / รถสาธารณะ' },
+            { value: 'shopping', label: '🛍️ ช้อปปิ้ง' },
+            { value: 'bills', label: '🏠 ค่าน้ำ / ค่าไฟ / เน็ต' },
+            { value: 'ent', label: '🎬 บันเทิง / เกมส์' },
+            { value: 'other_out', label: '💸 อื่นๆ' }
+        ]
+    };
+
+    let transactions = JSON.parse(localStorage.getItem('bank_tx')) || [];
+    let currentFilter = 'all';
+
+    // อัปเดตตัวเลือกหมวดหมู่ใน Select Option ตามประเภท รายรับ/รายจ่าย
+    function updateCategories() {
+        const type = document.getElementById('txType').value;
+        const categorySelect = document.getElementById('txCategory');
+        categorySelect.innerHTML = '';
+        
+        categories[type].forEach(cat => {
+            const opt = document.createElement('option');
+            opt.value = cat.value;
+            opt.innerText = cat.label;
+            categorySelect.appendChild(opt);
+        });
+    }
+
+    // ตั้งค่าตัวกรองประวัติ
+    function setFilter(filterType) {
+        currentFilter = filterType;
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.getElementById(`tab-${filterType}`).classList.add('active');
+        renderApp();
+    }
+
+    // ฟังก์ชันคำนวณเงินและวาดหน้าจอใหม่ทั้งหมด
+    function renderApp() {
+        const listContainer = document.getElementById('txList');
+        listContainer.innerHTML = '';
+
+        let totalIncome = 0;
+        let totalExpense = 0;
+
+        // คำนวณยอดเงินทั้งหมดก่อนกรอกฟิลเตอร์
+        transactions.forEach(tx => {
+            if (tx.type === 'income') totalIncome += tx.amount;
+            else totalExpense += tx.amount;
+        });
+
+        const totalBalance = totalIncome - totalExpense;
+
+        // แสดงผลยอดเงินหลักด้านบน
+        document.getElementById('totalBalance').innerText = `฿${totalBalance.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+        document.getElementById('sumIncome').innerText = `฿${totalIncome.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+        document.getElementById('sumExpense').innerText = `฿${totalExpense.toLocaleString(undefined, {minimumFractionDigits: 2})}`;
+
+        // กรองข้อมูลตามแท็บที่เลือก
+        const filteredTx = transactions.filter(tx => currentFilter === 'all' || tx.type === currentFilter);
+
+        if (filteredTx.length === 0) {
+            listContainer.innerHTML = '<p class="empty-state">ไม่มีรายการในหมวดนี้</p>';
+            return;
+        }
+
+        // แสดงรายการธุรกรรม
+        filteredTx.forEach((tx, index) => {
+            // ดึงไอคอนหมวดหมู่มาแสดง
+            const allCats = [...categories.income, ...categories.expense];
+            const catObj = allCats.find(c => c.value === tx.category);
+            const icon = catObj ? catObj.label.split(' ')[0] : '📝';
+            const catLabel = catObj ? catObj.label.split(' ')[1] : 'ทั่วไป';
+
+            const li = document.createElement('li');
+            li.className = 'tx-item';
+
+            const isInc = tx.type === 'income';
+            const sign = isInc ? '+' : '-';
+            const amountClass = isInc ? 'plus' : 'minus';
+
+            // หา Index จริงใน Array หลักเพื่อใช้ลบข้อมูล
+            const actualIndex = transactions.indexOf(tx);
+
+            li.innerHTML = `
+                <div class="tx-left">
+                    <div class="tx-category-icon">${icon}</div>
+                    <div class="tx-info">
+                        <h4>${tx.text || catLabel}</h4>
+                        <p>${tx.date}</p>
+                    </div>
+                </div>
+                <div class="tx-right">
+                    <span class="tx-amount ${amountClass}">${sign}฿${tx.amount.toLocaleString(undefined, {minimumFractionDigits: 2})}</span>
+                    <button class="btn-del" onclick="deleteTransaction(${actualIndex})">✕</button>
+                </div>
+            `;
+            listContainer.appendChild(li);
+        });
+    }
+
+    // ฟังก์ชันเพิ่มรายการเงิน
+    function addTransaction() {
+        const type = document.getElementById('txType').value;
+        const category = document.getElementById('txCategory').value;
+        const text = document.getElementById('txText').value.trim();
+        const amount = parseFloat(document.getElementById('txAmount').value);
+
+        if (isNaN(amount) || amount <= 0) {
+            alert('กรุณากรอกจำนวนเงินให้ถูกต้องครับ');
+            return;
+        }
+
+        const now = new Date();
+        const dateString = now.toLocaleDateString('th-TH', { day: '2-digit', month: 'short' }) + ' ' + now.toLocaleTimeString('th-TH', {hour: '2-digit', minute:'2-digit'});
+
+        const newTx = { type, category, text, amount, date: dateString };
+        transactions.unshift(newTx); // เอาอันใหม่ขึ้นหน้าสุด
+
+        localStorage.setItem('bank_tx', JSON.stringify(transactions));
+        
+        // ล้างข้อมูลช่องกรอก
+        document.getElementById('txText').value = '';
+        document.getElementById('txAmount').value = '';
+        
+        renderApp();
+    }
+
+    // ฟังก์ชันลบรายการ
+    function deleteTransaction(index) {
+        if(confirm('คุณต้องการยกเลิก/ลบ รายการนี้ใช่ไหม?')) {
+            transactions.splice(index, 1);
+            localStorage.setItem('bank_tx', JSON.stringify(transactions));
+            renderApp();
+        }
+    }
+
+    // เริ่มต้นระบบเมื่อเปิดหน้าเว็บครั้งแรก
+    updateCategories();
+    renderApp();
+</script>
+
+</body>
+</html>
